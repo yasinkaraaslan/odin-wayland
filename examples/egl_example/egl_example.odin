@@ -7,7 +7,7 @@ import "base:runtime"
 import "core:fmt"
 import "core:os"
 
-Size :: [2]int
+Size :: [2]i32
 global_context : runtime.Context
 window : struct {
    display: ^wl.display,
@@ -47,7 +47,7 @@ frame_commit :: proc "c" (frame: ^libdecor.frame, user_data: rawptr) {
 
 frame_configure :: proc "c" (frame: ^libdecor.frame, configuration: ^libdecor.configuration, user_data: rawptr) {
 	context = global_context
-	width, height: int
+	width, height: i32
 	state: ^libdecor.state
 
 	if !libdecor.configuration_get_content_size(configuration, frame, &width, &height) {
@@ -82,7 +82,7 @@ interface_error :: proc "c" (instance: ^libdecor.instance, error: libdecor.error
 	os.exit(1)
 }
 
-registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, interface_name: cstring, version: uint) {
+registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32, interface_name: cstring, version: u32) {
 	context = global_context
 	switch interface_name {
 		case wl.compositor_interface.name:
@@ -90,7 +90,7 @@ registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, i
 	}
 }
 
-registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint) {
+registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32) {
 }
 
 

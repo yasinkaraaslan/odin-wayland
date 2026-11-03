@@ -6,14 +6,14 @@ import "base:runtime"
 compositor : ^wl.compositor
 global_context: runtime.Context
 global_registry: ^wl.registry
-registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, interface: cstring, version: uint) {
+registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32, interface: cstring, version: u32) {
    context = global_context
 
    if interface == "wl_compositor" {
       compositor = cast(^wl.compositor)wl.registry_bind(registry, name, &wl.compositor_interface, 4)
    }
 }
-registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint) {
+registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32) {
 
 }
 main :: proc() {

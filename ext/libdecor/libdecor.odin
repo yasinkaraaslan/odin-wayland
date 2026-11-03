@@ -16,7 +16,7 @@ configuration :: struct {}
  */
 state :: struct {}
 
-error :: enum {
+error :: enum i32 {
 	COMPOSITOR_INCOMPATIBLE,
 	INVALID_FRAME_CONFIGURATION,
 }
@@ -32,9 +32,9 @@ window_state_bit :: enum  i32{
 	SUSPENDED = 7,
 	RESIZING = 8,
 }
-window_state :: distinct bit_set[window_state_bit]
+window_state :: distinct bit_set[window_state_bit; u32]
 
-resize_edge :: enum {
+resize_edge :: enum i32 {
 	NONE,
 	TOP,
 	BOTTOM,
@@ -46,23 +46,23 @@ resize_edge :: enum {
 	BOTTOM_RIGHT,
 }
 
-capabilities_bit :: enum {
+capabilities_bit :: enum i32 {
 	MOVE = 0,
 	RESIZE = 1,
 	MINIMIZE = 2,
 	FULLSCREEN = 3,
 	CLOSE = 4,
 }
-capabilities :: distinct bit_set[capabilities_bit]
+capabilities :: distinct bit_set[capabilities_bit; u32]
 
 
-wm_capabilities_bit :: enum {
+wm_capabilities_bit :: enum i32 {
 	WINDOW_MENU = 0,
 	MAXIMIZE = 1,
 	FULLSCREEN = 2,
 	MINIMIZE = 3
 }
-wm_capabilities :: distinct bit_set[wm_capabilities_bit]
+wm_capabilities :: distinct bit_set[wm_capabilities_bit; u32]
 interface :: struct {
 	/**
 	 * An error event
@@ -121,8 +121,8 @@ frame_interface :: struct {
 	 * This will be followed by a configure event.
 	 */
 	bounds : proc "c" (frame: ^frame,
-			width: int,
-			height: int,
+			width: i32,
+			height: i32,
 			user_data: rawptr),
 
 	/* Reserved */
@@ -174,7 +174,7 @@ foreign libdecor_lib {
 	 * wl_display_get_fd(), thus should be polled, and when data is available,
 	 * dispatch() should be called.
 	 */
-	get_fd :: proc(instance: ^instance) -> int ---
+	get_fd :: proc(instance: ^instance) -> i32 ---
 
 	/**
 	 * Dispatch events. This function should be called when data is available on
@@ -182,7 +182,7 @@ foreign libdecor_lib {
 	 * function will never block.
 	 */
 	dispatch :: proc(instance: ^instance,
-			  timeout: int) -> int ---
+			  timeout: i32) -> i32 ---
 
 	/**
 	 * Decorate the given content wl_surface.
@@ -293,8 +293,8 @@ foreign libdecor_lib {
 	frame_show_window_menu :: proc(frame: ^frame,
 					wl_seat: wl.seat,
 					serial: u32,
-					x: int,
-					y: int) ---
+					x: i32,
+					y: i32) ---
 
 	/**
 	 * Issue a popup grab on the window. Call this when a xdg_popup is mapped, so
@@ -317,10 +317,10 @@ foreign libdecor_lib {
 	 * e.g. showing the window menu, or positioning a popup.
 	 */
 	frame_translate_coordinate :: proc(frame: ^frame,
-					    surface_x: int,
-					    surface_y: int,
-					    frame_x: ^int,
-					    frame_y: ^int) ---
+					    surface_x: i32,
+					    surface_y: i32,
+					    frame_x: ^i32,
+					    frame_y: ^i32) ---
 
 	/**
 	 * Set the min content size.
@@ -328,8 +328,8 @@ foreign libdecor_lib {
 	 * This translates roughly to xdg_toplevel_set_min_size().
 	 */
 	frame_set_min_content_size :: proc(frame: ^frame,
-					    content_width: int,
-					    content_height: int) ---
+					    content_width: i32,
+					    content_height: i32) ---
 
 	/**
 	 * Set the max content size.
@@ -337,22 +337,22 @@ foreign libdecor_lib {
 	 * This translates roughly to xdg_toplevel_set_max_size().
 	 */
 	frame_set_max_content_size :: proc(frame: ^frame,
-					    content_width: int,
-					    content_height: int) ---
+					    content_width: i32,
+					    content_height: i32) ---
 
 	/**
 	 * Get the min content size.
 	 */
 	frame_get_min_content_size :: proc(frame: ^frame,
-					    content_width: ^int,
-					    content_height: ^int) ---
+					    content_width: ^i32,
+					    content_height: ^i32) ---
 
 	/**
 	 * Get the max content size.
 	 */
 	frame_get_max_content_size :: proc(frame: ^frame,
-					    content_width: ^int,
-					    content_height: ^int) ---
+					    content_width: ^i32,
+					    content_height: ^i32) ---
 
 	/**
 	 * Initiate an interactive resize.
@@ -469,8 +469,8 @@ foreign libdecor_lib {
 	/**
 	 * Create a new content surface state.
 	 */
-	state_new :: proc(width: int,
-			   height: int) -> ^state ---
+	state_new :: proc(width: i32,
+			   height: i32) -> ^state ---
 
 	/**
 	 * Free a content surface state.
@@ -484,8 +484,8 @@ foreign libdecor_lib {
 	 */
 	configuration_get_content_size :: proc(configuration: ^configuration,
 						frame: ^frame,
-						width: ^int,
-						height: ^int) -> bool ---
+						width: ^i32,
+						height: ^i32) -> bool ---
 
 	/**
 	 * Get the window state for this configuration.

@@ -11,11 +11,10 @@ window : struct {
    surface: ^wl.surface,
    compositor: ^wl.compositor,
    shm: ^wl.shm,
-   buffer: ^wl.buffer,
    instance: ^libdecor.instance,
    window_state: libdecor.window_state,
    frame: ^libdecor.frame,
-   width, height, floating_width, floating_height : int,
+   width, height, floating_width, floating_height : i32,
 }
 global_context: runtime.Context
 
@@ -44,12 +43,12 @@ create_frame_buffer :: proc() -> ^wl.buffer {
       return nil
    }
    data_raw, err := linux.mmap(auto_cast 0, uint(size), {.READ, .WRITE}, {.SHARED}, auto_cast fd, 0)
-   defer linux.munmap(data_raw, auto_cast size)
-   data := cast([^]u32)data_raw
    if err != .NONE {
       fmt.println("Error: couldn't map shared memory. ", err)
       return nil
    }
+   defer linux.munmap(data_raw, auto_cast size)
+   data := cast([^]u32)data_raw
 
    pool := wl.shm_create_pool(window.shm, auto_cast fd, size)
    defer wl.shm_pool_destroy(pool)
@@ -70,7 +69,7 @@ create_frame_buffer :: proc() -> ^wl.buffer {
    return buffer
 }
 
-registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, interface_name: cstring, version: uint) {
+registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32, interface_name: cstring, version: u32) {
    context = global_context
    switch interface_name {
       case wl.compositor_interface.name:
@@ -79,7 +78,7 @@ registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, i
         window.shm = cast(^wl.shm)wl.registry_bind(registry, name, &wl.shm_interface, 1)
    }
 }
-registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint) {
+registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32) {
 
 }
 
@@ -92,14 +91,11 @@ interface_error :: proc "c" (instance: ^libdecor.instance, error: libdecor.error
 
 frame_configure :: proc "c" (frame: ^libdecor.frame, configuration: ^libdecor.configuration, user_data: rawptr) {
 	context = global_context
-	width := 0
-	height := 0
+	width, height: i32
 	state: ^libdecor.state
-	if !libdecor.configuration_get_window_state(configuration, &window.window_state) {
-		window.window_state = {}
-	}
+	// If no state is supplied, retain the previous window state.
+	libdecor.configuration_get_window_state(configuration, &window.window_state)
 	libdecor.configuration_get_content_size(configuration, frame, &width, &height)
-	changed := window.width != width || window.height != height
 	width = width if width != 0 else window.width
 	height = height if height != 0 else window.height
 	window.width = width
@@ -112,8 +108,12 @@ frame_configure :: proc "c" (frame: ^libdecor.frame, configuration: ^libdecor.co
 		window.floating_height = height
 	}
 
-	if changed do window.buffer = create_frame_buffer()
-	wl.surface_attach(window.surface, window.buffer, 0,0)
+	buffer := create_frame_buffer()
+	if buffer == nil {
+		fmt.println("Failed to create the window buffer")
+		os.exit(1)
+	}
+	wl.surface_attach(window.surface, buffer, 0,0)
 	wl.surface_damage_buffer(window.surface,0,0,window.width, window.height)
 	wl.surface_commit(window.surface)
 }
@@ -170,5 +170,7 @@ main :: proc() {
 
 	for libdecor.dispatch(window.instance, -1) >= 0 {
 	}
+	fmt.printfln("Wayland event dispatch failed: %v", wl.display_get_error(window.display))
+	os.exit(1)
 
 }

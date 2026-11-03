@@ -46,11 +46,26 @@ decoration_manager_v1_destroy :: proc "contextless" (decoration_manager_v1_: ^de
 
 /* Create a new decoration object associated with the given toplevel.
 
-        Creating an xdg_toplevel_decoration from an xdg_toplevel which has a
-        buffer attached or committed is a client error, and any attempts by a
-        client to attach or manipulate a buffer prior to the first
-        xdg_toplevel_decoration.configure event must also be treated as
-        errors. */
+        For objects of version 1, creating an xdg_toplevel_decoration from an
+        xdg_toplevel which has a buffer attached or committed is a client
+        error, and any attempts by a client to attach or manipulate a buffer
+        prior to the first xdg_toplevel_decoration.configure event must also be
+        treated as errors.
+
+        For objects of version 2 or newer, creating an xdg_toplevel_decoration
+        from an xdg_toplevel which has a buffer attached or committed is
+        allowed. The initial decoration mode of the surface if a buffer is
+        already attached depends on whether a xdg_toplevel_decoration object
+        has been associated with the surface or not prior to this request.
+
+        If an xdg_toplevel_decoration was associated with the surface, then
+        destroyed without a surface commit, the previous decoration mode is
+        retained.
+
+        If no xdg_toplevel_decoration was associated with the surface prior to
+        this request, or if a surface commit has been performed after a previous
+        xdg_toplevel_decoration object associated with the surface was
+        destroyed, the decoration mode is assumed to be client-side. */
 DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION :: 1
 decoration_manager_v1_get_toplevel_decoration :: proc "contextless" (decoration_manager_v1_: ^decoration_manager_v1, toplevel_: ^toplevel) -> ^toplevel_decoration_v1 {
 	ret := proxy_marshal_flags(cast(^proxy)decoration_manager_v1_, DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION, &toplevel_decoration_v1_interface, proxy_get_version(cast(^proxy)decoration_manager_v1_), 0, nil, toplevel_)
@@ -81,7 +96,8 @@ toplevel_decoration_v1_get_user_data :: proc "contextless" (toplevel_decoration_
 }
 
 /* Switch back to a mode without any server-side decorations at the next
-        commit. */
+        commit, unless a new xdg_toplevel_decoration is created for the surface
+        first. */
 TOPLEVEL_DECORATION_V1_DESTROY :: 0
 toplevel_decoration_v1_destroy :: proc "contextless" (toplevel_decoration_v1_: ^toplevel_decoration_v1) {
 	proxy_marshal_flags(cast(^proxy)toplevel_decoration_v1_, TOPLEVEL_DECORATION_V1_DESTROY, nil, proxy_get_version(cast(^proxy)toplevel_decoration_v1_), 1)
@@ -130,21 +146,21 @@ toplevel_decoration_v1_listener :: struct {
 
         A configure event can be sent at any time. The specified mode must be
         obeyed by the client. */
-	configure : proc "c" (data: rawptr, toplevel_decoration_v1: ^toplevel_decoration_v1, mode_: toplevel_decoration_v1_mode),
+	configure : proc "c" (data: rawptr, toplevel_decoration_v1_: ^toplevel_decoration_v1, mode_: toplevel_decoration_v1_mode),
 
 }
 toplevel_decoration_v1_add_listener :: proc "contextless" (toplevel_decoration_v1_: ^toplevel_decoration_v1, listener: ^toplevel_decoration_v1_listener, data: rawptr) {
 	proxy_add_listener(cast(^proxy)toplevel_decoration_v1_, cast(^generic_c_call)listener,data)
 }
 /*  */
-toplevel_decoration_v1_error :: enum {
+toplevel_decoration_v1_error :: enum i32 {
 	unconfigured_buffer = 0,
 	already_constructed = 1,
 	orphaned = 2,
 	invalid_mode = 3,
 }
 /* These values describe window decoration modes. */
-toplevel_decoration_v1_mode :: enum {
+toplevel_decoration_v1_mode :: enum i32 {
 	client_side = 1,
 	server_side = 2,
 }
@@ -166,12 +182,12 @@ toplevel_decoration_v1_interface : interface
 @(init)
 init_interfaces_xdg_decoration_unstable_v1 :: proc "contextless" () {
 	decoration_manager_v1_interface.name = "zxdg_decoration_manager_v1"
-	decoration_manager_v1_interface.version = 1
+	decoration_manager_v1_interface.version = 2
 	decoration_manager_v1_interface.method_count = 2
 	decoration_manager_v1_interface.event_count = 0
 	decoration_manager_v1_interface.methods = raw_data(decoration_manager_v1_requests)
 	toplevel_decoration_v1_interface.name = "zxdg_toplevel_decoration_v1"
-	toplevel_decoration_v1_interface.version = 1
+	toplevel_decoration_v1_interface.version = 2
 	toplevel_decoration_v1_interface.method_count = 3
 	toplevel_decoration_v1_interface.event_count = 1
 	toplevel_decoration_v1_interface.methods = raw_data(toplevel_decoration_v1_requests)

@@ -24,8 +24,8 @@ buffer_release :: proc "c" (data: rawptr, buffer: ^wl.buffer) {
 }
 create_frame_buffer :: proc() -> ^wl.buffer {
    context = global_context
-   width := 800
-   height := 600
+   width: i32 = 800
+   height: i32 = 600
    stride := width * 4
    size := stride * height
    name := fmt.caprintf("/wl_shm_%v", cast(uintptr)window.display) // should be random enough hopefully
@@ -66,7 +66,7 @@ create_frame_buffer :: proc() -> ^wl.buffer {
    return buffer
 }
 
-surface_configure :: proc "c" (data: rawptr, surface: ^xdg.surface, serial: uint) {
+surface_configure :: proc "c" (data: rawptr, surface: ^xdg.surface, serial: u32) {
    context = global_context
    xdg.surface_ack_configure(surface, serial)
    if window.buffer == nil do window.buffer = create_frame_buffer()
@@ -74,11 +74,11 @@ surface_configure :: proc "c" (data: rawptr, surface: ^xdg.surface, serial: uint
    wl.surface_commit(window.surface)
 }
 
-wm_base_ping :: proc "c" (data: rawptr, wm_base: ^xdg.wm_base, serial: uint) {
+wm_base_ping :: proc "c" (data: rawptr, wm_base: ^xdg.wm_base, serial: u32) {
    xdg.wm_base_pong(wm_base, serial)
 }
 
-registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, interface_name: cstring, version: uint) {
+registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32, interface_name: cstring, version: u32) {
    context = global_context
    switch interface_name {
       case wl.compositor_interface.name:
@@ -91,7 +91,7 @@ registry_global :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint, i
    if interface_name == wl.compositor_interface.name {
    }
 }
-registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: uint) {
+registry_global_remove :: proc "c" (data: rawptr, registry: ^wl.registry, name: u32) {
 
 }
 buffer_listener := wl.buffer_listener {

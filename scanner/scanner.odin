@@ -492,7 +492,7 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
 @(link_prefix="wl_")
 foreign wl_lib {
    display_connect                           :: proc(name: cstring) -> ^display ---
-   display_connect_to_fd                     :: proc(fd: int) -> ^display ---
+   display_connect_to_fd                     :: proc(fd: i32) -> ^display ---
    display_disconnect                        :: proc(display: ^display) ---
    display_get_fd                            :: proc(display: ^display) -> i32 ---
    display_dispatch                          :: proc(display: ^display) -> i32 ---

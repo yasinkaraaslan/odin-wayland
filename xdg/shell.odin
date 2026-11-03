@@ -62,16 +62,15 @@ wm_base_create_positioner :: proc "contextless" (wm_base_: ^wm_base) -> ^positio
 	return cast(^positioner)ret
 }
 
-/* This creates an xdg_surface for the given surface. While xdg_surface
-	itself is not a role, the corresponding surface may only be assigned
-	a role extending xdg_surface, such as xdg_toplevel or xdg_popup. It is
-	illegal to create an xdg_surface for a wl_surface which already has an
-	assigned role and this will result in a role error.
-
-	This creates an xdg_surface for the given surface. An xdg_surface is
+/* This creates an xdg_surface for the given surface. An xdg_surface is
 	used as basis to define a role to a given surface, such as xdg_toplevel
 	or xdg_popup. It also manages functionality shared between xdg_surface
 	based surface roles.
+
+	While xdg_surface itself is not a role, the corresponding surface may
+	only be assigned a role extending xdg_surface, such as xdg_toplevel or
+	xdg_popup. It is illegal to create an xdg_surface for a wl_surface which
+	already has an assigned role and this will result in a role error.
 
 	See the documentation of xdg_surface for more details about what an
 	xdg_surface is and how it is used. */
@@ -85,7 +84,7 @@ wm_base_get_xdg_surface :: proc "contextless" (wm_base_: ^wm_base, surface_: ^wl
 	the client may be deemed unresponsive. See xdg_wm_base.ping
 	and xdg_wm_base.error.unresponsive. */
 WM_BASE_PONG :: 3
-wm_base_pong :: proc "contextless" (wm_base_: ^wm_base, serial_: uint) {
+wm_base_pong :: proc "contextless" (wm_base_: ^wm_base, serial_: u32) {
 	proxy_marshal_flags(cast(^proxy)wm_base_, WM_BASE_PONG, nil, proxy_get_version(cast(^proxy)wm_base_), 0, serial_)
 }
 
@@ -103,14 +102,14 @@ wm_base_listener :: struct {
 
 	A compositor is free to ping in any way it wants, but a client must
 	always respond to any xdg_wm_base object it created. */
-	ping : proc "c" (data: rawptr, wm_base: ^wm_base, serial_: uint),
+	ping : proc "c" (data: rawptr, wm_base_: ^wm_base, serial_: u32),
 
 }
 wm_base_add_listener :: proc "contextless" (wm_base_: ^wm_base, listener: ^wm_base_listener, data: rawptr) {
 	proxy_add_listener(cast(^proxy)wm_base_, cast(^generic_c_call)listener,data)
 }
 /*  */
-wm_base_error :: enum {
+wm_base_error :: enum i32 {
 	role = 0,
 	defunct_surfaces = 1,
 	not_the_topmost_popup = 2,
@@ -174,7 +173,7 @@ positioner_destroy :: proc "contextless" (positioner_: ^positioner) {
 
 	If a zero or negative size is set the invalid_input error is raised. */
 POSITIONER_SET_SIZE :: 1
-positioner_set_size :: proc "contextless" (positioner_: ^positioner, width_: int, height_: int) {
+positioner_set_size :: proc "contextless" (positioner_: ^positioner, width_: i32, height_: i32) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_SIZE, nil, proxy_get_version(cast(^proxy)positioner_), 0, width_, height_)
 }
 
@@ -189,12 +188,12 @@ positioner_set_size :: proc "contextless" (positioner_: ^positioner, width_: int
 
 	If a negative size is set the invalid_input error is raised. */
 POSITIONER_SET_ANCHOR_RECT :: 2
-positioner_set_anchor_rect :: proc "contextless" (positioner_: ^positioner, x_: int, y_: int, width_: int, height_: int) {
+positioner_set_anchor_rect :: proc "contextless" (positioner_: ^positioner, x_: i32, y_: i32, width_: i32, height_: i32) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_ANCHOR_RECT, nil, proxy_get_version(cast(^proxy)positioner_), 0, x_, y_, width_, height_)
 }
 
 /* Defines the anchor point for the anchor rectangle. The specified anchor
-	is used derive an anchor point that the child surface will be
+	is used to derive an anchor point that the child surface will be
 	positioned relative to. If a corner anchor is set (e.g. 'top_left' or
 	'bottom_right'), the anchor point will be at the specified corner;
 	otherwise, the derived anchor point will be centered on the specified
@@ -246,7 +245,7 @@ positioner_set_constraint_adjustment :: proc "contextless" (positioner_: ^positi
 	element, while aligning the user interface element of the parent surface
 	with some user interface element placed somewhere in the popup surface. */
 POSITIONER_SET_OFFSET :: 6
-positioner_set_offset :: proc "contextless" (positioner_: ^positioner, x_: int, y_: int) {
+positioner_set_offset :: proc "contextless" (positioner_: ^positioner, x_: i32, y_: i32) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_OFFSET, nil, proxy_get_version(cast(^proxy)positioner_), 0, x_, y_)
 }
 
@@ -269,7 +268,7 @@ positioner_set_reactive :: proc "contextless" (positioner_: ^positioner) {
 
 	The arguments are given in the surface-local coordinate space. */
 POSITIONER_SET_PARENT_SIZE :: 8
-positioner_set_parent_size :: proc "contextless" (positioner_: ^positioner, parent_width_: int, parent_height_: int) {
+positioner_set_parent_size :: proc "contextless" (positioner_: ^positioner, parent_width_: i32, parent_height_: i32) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_PARENT_SIZE, nil, proxy_get_version(cast(^proxy)positioner_), 0, parent_width_, parent_height_)
 }
 
@@ -278,16 +277,16 @@ positioner_set_parent_size :: proc "contextless" (positioner_: ^positioner, pare
 	with set_parent_size to determine what future state the popup should be
 	constrained using. */
 POSITIONER_SET_PARENT_CONFIGURE :: 9
-positioner_set_parent_configure :: proc "contextless" (positioner_: ^positioner, serial_: uint) {
+positioner_set_parent_configure :: proc "contextless" (positioner_: ^positioner, serial_: u32) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_PARENT_CONFIGURE, nil, proxy_get_version(cast(^proxy)positioner_), 0, serial_)
 }
 
 /*  */
-positioner_error :: enum {
+positioner_error :: enum i32 {
 	invalid_input = 0,
 }
 /*  */
-positioner_anchor :: enum {
+positioner_anchor :: enum i32 {
 	none = 0,
 	top = 1,
 	bottom = 2,
@@ -299,7 +298,7 @@ positioner_anchor :: enum {
 	bottom_right = 8,
 }
 /*  */
-positioner_gravity :: enum {
+positioner_gravity :: enum i32 {
 	none = 0,
 	top = 1,
 	bottom = 2,
@@ -321,7 +320,7 @@ positioner_gravity :: enum {
 
 	The adjustments can be combined, according to a defined precedence: 1)
 	Flip, 2) Slide, 3) Resize. */
-positioner_constraint_adjustment :: enum {
+positioner_constraint_adjustment :: enum i32 {
 	none = 0,
 	slide_x = 1,
 	slide_y = 2,
@@ -439,7 +438,10 @@ surface_get_popup :: proc "contextless" (surface_: ^surface, parent_: ^surface, 
 /* The window geometry of a surface is its "visible bounds" from the
 	user's perspective. Client-side decorations often have invisible
 	portions like drop-shadows which should be ignored for the
-	purposes of aligning, placing and constraining windows.
+	purposes of aligning, placing and constraining windows. Note that
+	in some situations, compositors may clip rendering to the window
+	geometry, so the client should avoid putting functional elements
+	outside of it.
 
 	The window geometry is double-buffered state, see wl_surface.commit.
 
@@ -474,7 +476,7 @@ surface_get_popup :: proc "contextless" (surface_: ^surface, parent_: ^surface, 
 	greater than zero. Setting an invalid size will raise an
 	invalid_size error. */
 SURFACE_SET_WINDOW_GEOMETRY :: 3
-surface_set_window_geometry :: proc "contextless" (surface_: ^surface, x_: int, y_: int, width_: int, height_: int) {
+surface_set_window_geometry :: proc "contextless" (surface_: ^surface, x_: i32, y_: i32, width_: i32, height_: i32) {
 	proxy_marshal_flags(cast(^proxy)surface_, SURFACE_SET_WINDOW_GEOMETRY, nil, proxy_get_version(cast(^proxy)surface_), 0, x_, y_, width_, height_)
 }
 
@@ -511,7 +513,7 @@ surface_set_window_geometry :: proc "contextless" (surface_: ^surface, x_: int, 
 	event identified by the last ack_configure request for the same
 	xdg_surface. Doing so will raise an invalid_serial error. */
 SURFACE_ACK_CONFIGURE :: 4
-surface_ack_configure :: proc "contextless" (surface_: ^surface, serial_: uint) {
+surface_ack_configure :: proc "contextless" (surface_: ^surface, serial_: u32) {
 	proxy_marshal_flags(cast(^proxy)surface_, SURFACE_ACK_CONFIGURE, nil, proxy_get_version(cast(^proxy)surface_), 0, serial_)
 }
 
@@ -532,14 +534,14 @@ surface_listener :: struct {
 
 	If the client receives multiple configure events before it can respond
 	to one, it is free to discard all but the last event it received. */
-	configure : proc "c" (data: rawptr, surface: ^surface, serial_: uint),
+	configure : proc "c" (data: rawptr, surface_: ^surface, serial_: u32),
 
 }
 surface_add_listener :: proc "contextless" (surface_: ^surface, listener: ^surface_listener, data: rawptr) {
 	proxy_add_listener(cast(^proxy)surface_, cast(^generic_c_call)listener,data)
 }
 /*  */
-surface_error :: enum {
+surface_error :: enum i32 {
 	not_constructed = 1,
 	already_constructed = 2,
 	unconfigured_buffer = 3,
@@ -569,7 +571,7 @@ surface_interface : interface
       id, and well as trigger user interactive operations such as interactive
       resize and move.
 
-      A xdg_toplevel by default is responsible for providing the full intended
+      An xdg_toplevel by default is responsible for providing the full intended
       visual representation of the toplevel, which depending on the window
       state, may mean things like a title bar, window controls and drop shadow.
 
@@ -678,7 +680,7 @@ toplevel_set_app_id :: proc "contextless" (toplevel_: ^toplevel, app_id_: cstrin
 	This request must be used in response to some sort of user action
 	like a button press, key press, or touch down event. */
 TOPLEVEL_SHOW_WINDOW_MENU :: 4
-toplevel_show_window_menu :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: uint, x_: int, y_: int) {
+toplevel_show_window_menu :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: u32, x_: i32, y_: i32) {
 	proxy_marshal_flags(cast(^proxy)toplevel_, TOPLEVEL_SHOW_WINDOW_MENU, nil, proxy_get_version(cast(^proxy)toplevel_), 0, seat_, serial_, x_, y_)
 }
 
@@ -699,7 +701,7 @@ toplevel_show_window_menu :: proc "contextless" (toplevel_: ^toplevel, seat_: ^w
 	updating a pointer cursor, during the move. There is no guarantee
 	that the device focus will return when the move is completed. */
 TOPLEVEL_MOVE :: 5
-toplevel_move :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: uint) {
+toplevel_move :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: u32) {
 	proxy_marshal_flags(cast(^proxy)toplevel_, TOPLEVEL_MOVE, nil, proxy_get_version(cast(^proxy)toplevel_), 0, seat_, serial_)
 }
 
@@ -735,7 +737,7 @@ toplevel_move :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, seri
 	use this information to adapt its behavior, e.g. choose an appropriate
 	cursor image. */
 TOPLEVEL_RESIZE :: 6
-toplevel_resize :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: uint, edges_: toplevel_resize_edge) {
+toplevel_resize :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, serial_: u32, edges_: toplevel_resize_edge) {
 	proxy_marshal_flags(cast(^proxy)toplevel_, TOPLEVEL_RESIZE, nil, proxy_get_version(cast(^proxy)toplevel_), 0, seat_, serial_, edges_)
 }
 
@@ -770,10 +772,10 @@ toplevel_resize :: proc "contextless" (toplevel_: ^toplevel, seat_: ^wl.seat, se
 	a surface is illegal and will result in an invalid_size error.
 
 	The width and height must be greater than or equal to zero. Using
-	strictly negative values for width or height will result in a
+	strictly negative values for width or height will result in an
 	invalid_size error. */
 TOPLEVEL_SET_MAX_SIZE :: 7
-toplevel_set_max_size :: proc "contextless" (toplevel_: ^toplevel, width_: int, height_: int) {
+toplevel_set_max_size :: proc "contextless" (toplevel_: ^toplevel, width_: i32, height_: i32) {
 	proxy_marshal_flags(cast(^proxy)toplevel_, TOPLEVEL_SET_MAX_SIZE, nil, proxy_get_version(cast(^proxy)toplevel_), 0, width_, height_)
 }
 
@@ -808,10 +810,10 @@ toplevel_set_max_size :: proc "contextless" (toplevel_: ^toplevel, width_: int, 
 	a surface is illegal and will result in an invalid_size error.
 
 	The width and height must be greater than or equal to zero. Using
-	strictly negative values for width and height will result in a
+	strictly negative values for width and height will result in an
 	invalid_size error. */
 TOPLEVEL_SET_MIN_SIZE :: 8
-toplevel_set_min_size :: proc "contextless" (toplevel_: ^toplevel, width_: int, height_: int) {
+toplevel_set_min_size :: proc "contextless" (toplevel_: ^toplevel, width_: i32, height_: i32) {
 	proxy_marshal_flags(cast(^proxy)toplevel_, TOPLEVEL_SET_MIN_SIZE, nil, proxy_get_version(cast(^proxy)toplevel_), 0, width_, height_)
 }
 
@@ -880,7 +882,7 @@ toplevel_unset_maximized :: proc "contextless" (toplevel_: ^toplevel) {
 
 	If the surface doesn't cover the whole output, the compositor will
 	position the surface in the center of the output and compensate with
-	with border fill covering the rest of the output. The content of the
+	border fill covering the rest of the output. The content of the
 	border fill is undefined, but should be assumed to be in some way that
 	attempts to blend into the surrounding area (e.g. solid black).
 
@@ -946,9 +948,12 @@ toplevel_listener :: struct {
 	arguments should be interpreted, and possibly how it should be
 	drawn.
 
+	The states are sent as an array of 32-bit unsigned integers in
+	native endianness. State values are defined in the state enum.
+
 	Clients must send an ack_configure in response to this event. See
 	xdg_surface.configure and xdg_surface.ack_configure for details. */
-	configure : proc "c" (data: rawptr, toplevel: ^toplevel, width_: int, height_: int, states_: array),
+	configure : proc "c" (data: rawptr, toplevel_: ^toplevel, width_: i32, height_: i32, states_: array),
 
 /* The close event is sent by the compositor when the user
 	wants the surface to be closed. This should be equivalent to
@@ -958,7 +963,7 @@ toplevel_listener :: struct {
 	This is only a request that the user intends to close the
 	window. The client may choose to ignore this request, or show
 	a dialog to ask the user to save their data, etc. */
-	close : proc "c" (data: rawptr, toplevel: ^toplevel),
+	close : proc "c" (data: rawptr, toplevel_: ^toplevel),
 
 /* The configure_bounds event may be sent prior to a xdg_toplevel.configure
 	event to communicate the bounds a window geometry size is recommended
@@ -975,7 +980,7 @@ toplevel_listener :: struct {
 	The bounds may change at any point, and in such a case, a new
 	xdg_toplevel.configure_bounds will be sent, followed by
 	xdg_toplevel.configure and xdg_surface.configure. */
-	configure_bounds : proc "c" (data: rawptr, toplevel: ^toplevel, width_: int, height_: int),
+	configure_bounds : proc "c" (data: rawptr, toplevel_: ^toplevel, width_: i32, height_: i32),
 
 /* This event advertises the capabilities supported by the compositor. If
 	a capability isn't supported, clients should hide or disable the UI
@@ -996,22 +1001,22 @@ toplevel_listener :: struct {
 	xdg_surface.configure for details.
 
 	The capabilities are sent as an array of 32-bit unsigned integers in
-	native endianness. */
-	wm_capabilities : proc "c" (data: rawptr, toplevel: ^toplevel, capabilities_: array),
+	native endianness. Capability values are defined in the wm_capabilities enum. */
+	wm_capabilities : proc "c" (data: rawptr, toplevel_: ^toplevel, capabilities_: array),
 
 }
 toplevel_add_listener :: proc "contextless" (toplevel_: ^toplevel, listener: ^toplevel_listener, data: rawptr) {
 	proxy_add_listener(cast(^proxy)toplevel_, cast(^generic_c_call)listener,data)
 }
 /*  */
-toplevel_error :: enum {
+toplevel_error :: enum i32 {
 	invalid_resize_edge = 0,
 	invalid_parent = 1,
 	invalid_size = 2,
 }
 /* These values are used to indicate which edge of a surface
 	is being dragged in a resize operation. */
-toplevel_resize_edge :: enum {
+toplevel_resize_edge :: enum i32 {
 	none = 0,
 	top = 1,
 	bottom = 2,
@@ -1028,7 +1033,7 @@ toplevel_resize_edge :: enum {
 	setting the state can be synchronized.
 
 	States set in this way are double-buffered, see wl_surface.commit. */
-toplevel_state :: enum {
+toplevel_state :: enum i32 {
 	maximized = 1,
 	fullscreen = 2,
 	resizing = 3,
@@ -1044,7 +1049,7 @@ toplevel_state :: enum {
 	constrained_bottom = 13,
 }
 /*  */
-toplevel_wm_capabilities :: enum {
+toplevel_wm_capabilities :: enum i32 {
 	window_menu = 1,
 	maximize = 2,
 	fullscreen = 3,
@@ -1159,7 +1164,7 @@ popup_destroy :: proc "contextless" (popup_: ^popup) {
 	"owner-events" grab in X11 parlance), while the top most grabbing popup
 	will always have keyboard focus. */
 POPUP_GRAB :: 1
-popup_grab :: proc "contextless" (popup_: ^popup, seat_: ^wl.seat, serial_: uint) {
+popup_grab :: proc "contextless" (popup_: ^popup, seat_: ^wl.seat, serial_: u32) {
 	proxy_marshal_flags(cast(^proxy)popup_, POPUP_GRAB, nil, proxy_get_version(cast(^proxy)popup_), 0, seat_, serial_)
 }
 
@@ -1187,7 +1192,7 @@ popup_grab :: proc "contextless" (popup_: ^popup, seat_: ^wl.seat, serial_: uint
 	resized, but not in response to a configure event, the client should
 	send an xdg_positioner.set_parent_size request. */
 POPUP_REPOSITION :: 2
-popup_reposition :: proc "contextless" (popup_: ^popup, positioner_: ^positioner, token_: uint) {
+popup_reposition :: proc "contextless" (popup_: ^popup, positioner_: ^positioner, token_: u32) {
 	proxy_marshal_flags(cast(^proxy)popup_, POPUP_REPOSITION, nil, proxy_get_version(cast(^proxy)popup_), 0, positioner_, token_)
 }
 
@@ -1204,12 +1209,12 @@ popup_listener :: struct {
 	ever sent once for the initial configuration. Starting with version 3,
 	it may be sent again if the popup is setup with an xdg_positioner with
 	set_reactive requested, or in response to xdg_popup.reposition requests. */
-	configure : proc "c" (data: rawptr, popup: ^popup, x_: int, y_: int, width_: int, height_: int),
+	configure : proc "c" (data: rawptr, popup_: ^popup, x_: i32, y_: i32, width_: i32, height_: i32),
 
 /* The popup_done event is sent out when a popup is dismissed by the
 	compositor. The client should destroy the xdg_popup object at this
 	point. */
-	popup_done : proc "c" (data: rawptr, popup: ^popup),
+	popup_done : proc "c" (data: rawptr, popup_: ^popup),
 
 /* The repositioned event is sent as part of a popup configuration
 	sequence, together with xdg_popup.configure and lastly
@@ -1226,14 +1231,14 @@ popup_listener :: struct {
 	The client should optionally update the content of the popup, but must
 	acknowledge the new popup configuration for the new position to take
 	effect. See xdg_surface.ack_configure for details. */
-	repositioned : proc "c" (data: rawptr, popup: ^popup, token_: uint),
+	repositioned : proc "c" (data: rawptr, popup_: ^popup, token_: u32),
 
 }
 popup_add_listener :: proc "contextless" (popup_: ^popup, listener: ^popup_listener, data: rawptr) {
 	proxy_add_listener(cast(^proxy)popup_, cast(^generic_c_call)listener,data)
 }
 /*  */
-popup_error :: enum {
+popup_error :: enum i32 {
 	invalid_grab = 0,
 }
 @(private)
