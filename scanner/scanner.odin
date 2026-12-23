@@ -6,6 +6,7 @@ import "core:strings"
 import "core:flags"
 import "core:os"
 import "core:path/filepath"
+import "core:slice"
 
 Procedure_Type :: enum {
    Request,
@@ -49,6 +50,7 @@ Protocol :: struct {
    name: string,
    interfaces: []Interface,
    null_run_length: int,
+   dependencies: [dynamic]string,
 }
 
 Argument_Type :: enum {
@@ -89,12 +91,15 @@ get_name :: proc(doc: ^xml.Document, id: u32) -> string {
    return name
 }
 
-iterate_child :: proc(doc: ^xml.Document, parent_id: u32, ident: string) -> (id: u32, ok: bool) {
-   @(static) index_map :map[u32]int
-   id, ok = find_child(doc,parent_id,ident,index_map[parent_id])
-   if !ok do index_map[parent_id] = 0
-   else do index_map[parent_id] += 1
-   return
+find_children :: proc(doc: ^xml.Document, parent_id: u32, ident: string) -> []u32 {
+   ids: [dynamic]u32
+   for value in doc.elements[parent_id].value {
+      id, ok := value.(xml.Element_ID)
+      if ok && doc.elements[id].kind == .Element && doc.elements[id].ident == ident {
+         append(&ids, id)
+      }
+   }
+   return ids[:]
 }
 
 get_argument_type :: proc(text: string) -> (type: Argument_Type) {
@@ -119,6 +124,46 @@ after_underscore :: proc(s: string) -> string {
    return s[index+1:]
 }
 
+interface_prefix :: proc(name: string) -> string {
+   index := strings.index_byte(name, '_')
+   if index < 0 do return ""
+   prefix := name[:index]
+   if strings.starts_with(prefix, "z") do prefix = prefix[1:]
+   return prefix
+}
+
+// Interfaces with the same prefix belong to the same Odin package.
+// The unstable 'z' prefix does not change the package (zwp -> wp).
+resolve_interface :: proc(protocol: ^Protocol, name: string) -> string {
+   prefix := interface_prefix(name)
+   for interface in protocol.interfaces {
+      if interface.unstripped_name == name || (prefix != "" && interface_prefix(interface.unstripped_name) == prefix) {
+         return after_underscore(name)
+      }
+   }
+
+   if prefix == "" {
+      fmt.eprintln("Cannot determine package for external interface:", name)
+      os.exit(1)
+   }
+
+   // The base wayland package is imported separately for every extension.
+   if prefix != "wl" && !slice.contains(protocol.dependencies[:], prefix) {
+      append(&protocol.dependencies, prefix)
+   }
+   return fmt.aprintf("%s.%s", prefix, after_underscore(name))
+}
+
+resolve_argument :: proc(protocol: ^Protocol, arg: ^Argument) {
+   if arg.interface_name != "" {
+      arg.interface_name = resolve_interface(protocol, arg.interface_name)
+   }
+   if arg.type == .Enum {
+      index := strings.index_byte(arg.enum_name, '.')
+      arg.enum_name = fmt.aprintf("%s_%s", resolve_interface(protocol, arg.enum_name[:index]), arg.enum_name[index+1:])
+   }
+}
+
 parse_procedure :: proc(doc: ^xml.Document, id: u32, type: Procedure_Type, interface_name: string, protocol: ^Protocol) -> Procedure {
    procedure := Procedure {
       name=get_name(doc,id),
@@ -135,7 +180,7 @@ parse_procedure :: proc(doc: ^xml.Document, id: u32, type: Procedure_Type, inter
 
    args : [dynamic]Argument
    log.debug("\t","Event:", procedure.name)
-   for arg_id in iterate_child(doc, id, "arg") {
+   for arg_id in find_children(doc, id, "arg") {
       arg := Argument {
          name = get_name(doc, arg_id),
       }
@@ -145,25 +190,11 @@ parse_procedure :: proc(doc: ^xml.Document, id: u32, type: Procedure_Type, inter
       if enum_found {
          arg.type = .Enum
          arg.protocol_type = get_argument_type(type_name)
-         if strings.contains_rune(enum_name,'.') {
-            // wl_output.transform -> output_transform
-            enum_name, _ = strings.replace_all(after_underscore(enum_name), ".", "_")
-            arg.enum_name = enum_name
-         }
-         else {
-            arg.enum_name = fmt.aprintf("%v_%v", interface_name, enum_name)
-         }
+         arg.enum_name = enum_name if strings.contains_rune(enum_name, '.') else fmt.aprintf("%s.%s", interface_name, enum_name)
       }
       arg.nullable = nullable_found && nullable_name == "true"
       interface_name, interface_found := find_attr(doc, arg_id, "interface")
       if interface_found {
-         if protocol.name != "wayland" && strings.starts_with(interface_name, "wl_"){
-            raw_data(interface_name)[2] = '.'
-         }
-         else {
-            interface_name = after_underscore(interface_name)
-         }
-
          arg.interface_name = interface_name
       }
       if !enum_found {
@@ -273,11 +304,15 @@ parse_file :: proc(filename: string) -> Protocol {
       os.exit(1)
    }
    fmt.println("Parsing:", filename)
+   return parse_protocol(doc)
+}
+
+parse_protocol :: proc(doc: ^xml.Document) -> Protocol {
    protocol : Protocol
    name, found := find_attr(doc,0,"name"); assert(found)
    protocol.name = name
    interfaces: [dynamic]Interface
-   for interface_id in iterate_child(doc,0,"interface") {
+   for interface_id in find_children(doc,0,"interface") {
       interface_name := get_name(doc,interface_id)
       // Deprecated interfaces
       if interface_name == "wl_shell" || interface_name == "wl_shell_surface" do continue
@@ -292,15 +327,15 @@ parse_file :: proc(filename: string) -> Protocol {
       enums : [dynamic]Enumeration
 
       log.debug(interface.name)
-      for request_id in iterate_child(doc,interface_id, "request") {
-         request := parse_procedure(doc, request_id, .Request, interface.name, &protocol)
+      for request_id in find_children(doc,interface_id, "request") {
+         request := parse_procedure(doc, request_id, .Request, interface_name, &protocol)
          append(&requests, request)
       }
-      for event_id in iterate_child(doc,interface_id,"event") {
-         event := parse_procedure(doc, event_id, .Event, interface.name , &protocol)
+      for event_id in find_children(doc,interface_id,"event") {
+         event := parse_procedure(doc, event_id, .Event, interface_name, &protocol)
          append(&events, event)
       }
-      for enum_id in iterate_child(doc, interface_id,"enum") {
+      for enum_id in find_children(doc, interface_id,"enum") {
          enumeration := Enumeration {
             name = get_name(doc, enum_id),
             description = get_description(doc, enum_id),
@@ -308,7 +343,7 @@ parse_file :: proc(filename: string) -> Protocol {
          }
          log.debug("\t","Enum:", enumeration.name)
          entries : [dynamic]Enum_Entry
-         for entry_id in iterate_child(doc, enum_id, "entry") {
+         for entry_id in find_children(doc, enum_id, "entry") {
             value, found := find_attr(doc, entry_id, "value")
             if !found {
                // @Incomplete
@@ -344,7 +379,23 @@ parse_file :: proc(filename: string) -> Protocol {
       }
    }
    protocol.interfaces = interfaces[:]
+
+   for interface in protocol.interfaces {
+      resolve_procedures(&protocol, interface.requests)
+      resolve_procedures(&protocol, interface.events)
+   }
    return protocol
+}
+
+resolve_procedures :: proc(protocol: ^Protocol, procedures: []Procedure) {
+   for &procedure in procedures {
+      for &arg in procedure.args do resolve_argument(protocol, &arg)
+      if procedure.ret != nil {
+         arg := procedure.ret.?
+         resolve_argument(protocol, &arg)
+         procedure.ret = arg
+      }
+   }
 }
 
 generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir: string, emit_libwayland: bool) -> string {
@@ -356,9 +407,10 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
    for i in 0..<protocol.null_run_length {
       fmt.sbprintln(&sb, "\tnil,")
    }
+   type_index := 0
    for interface in protocol.interfaces {
-      generate_types(&sb, interface.requests, protocol)
-      generate_types(&sb, interface.events, protocol)
+      generate_types(&sb, interface.requests, protocol, &type_index)
+      generate_types(&sb, interface.events, protocol, &type_index)
    }
    fmt.sbprintln(&sb, "}")
 
@@ -537,14 +589,17 @@ foreign wl_lib {
    else {
       fmt.sbprintln(&sb, "\n// Functions from libwayland-client")
       // resolve relative import to wayland base types
-      if wayland_dir == "" {
-         fmt.sbprintln(&sb, `import wl ".."`) // default
-      } else {
+      rel_import := ".."
+      if wayland_dir != "" {
          output_dir := filepath.dir(output_path)
          output_dir_abs := filepath.abs(output_dir, context.temp_allocator) or_else output_dir
          wayland_abs := filepath.abs(wayland_dir, context.temp_allocator) or_else wayland_dir
-         rel_import := filepath.rel(output_dir_abs, wayland_abs) or_else ".."
-         fmt.sbprintfln(&sb, `import wl "%s"`, rel_import)
+         rel_import = filepath.rel(output_dir_abs, wayland_abs) or_else ".."
+      }
+
+      fmt.sbprintfln(&sb, `import wl "%s"`, rel_import)
+      for dependency in protocol.dependencies {
+         fmt.sbprintfln(&sb, `import %s "%s/%s"`, dependency, rel_import, dependency)
       }
 
       if emit_libwayland {
@@ -567,17 +622,16 @@ foreign wl_lib {
    }
    return strings.to_string(sb)
 }
-type_index := 0
-generate_types :: proc(sb: ^strings.Builder, procedures: []Procedure, protocol: Protocol) {
+generate_types :: proc(sb: ^strings.Builder, procedures: []Procedure, protocol: Protocol, type_index: ^int) {
    for &procedure in procedures {
       if procedure.all_null {
          procedure.type_index = 0
          continue
       }
-      procedure.type_index = protocol.null_run_length + type_index
+      procedure.type_index = protocol.null_run_length + type_index^
 
       arg_length := len(procedure.args) if procedure.ret == nil else len(procedure.args) + 1
-      type_index += arg_length
+      type_index^ += arg_length
 
       if procedure.ret != nil {
          fmt.sbprintfln(sb, "\t&%v_interface,", procedure.ret.?.interface_name)
@@ -602,8 +656,8 @@ main :: proc() {
       package_name: string `args:"pos=2" usage:"Package name for output code"`,
 		verbose: bool `args:"pos=3" usage:"Show verbose output."`,
       dont_emit_libwayland: bool `args:"pos=4" usage:"Do not include libwayland procedures in the output code."`,
-      wayland_dir: string `args:"pos=5" usage:"Relative path from output file to directory which contains wayland base type definitions (default: parent dir).
-      Only used when the protocol name is not wayland itself."`,
+      wayland_dir: string `args:"pos=5" usage:"Path to the directory containing Wayland base definitions and extension packages (default: parent of output directory).
+      Relative to the current working directory or absolute. Only used for extensions."`,
    }
    style := flags.Parsing_Style.Odin
    flags.parse_or_exit(&options, os.args, style)
@@ -621,7 +675,7 @@ main :: proc() {
    fmt.println("Outputting to:", output_filename)
 
    package_name := options.package_name if options.package_name != "" else protocol.name
-   code := generate_code(protocol, package_name, options.output, options.wayland_dir, !options.dont_emit_libwayland)
+   code := generate_code(protocol, package_name, output_filename, options.wayland_dir, !options.dont_emit_libwayland)
    if error := os.write_entire_file(output_filename, transmute([]u8)code); error != os.General_Error.None {
       fmt.println("There was an error outputting to the file:", os.error_string(error))
       return
