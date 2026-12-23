@@ -229,7 +229,7 @@ positioner_set_gravity :: proc "contextless" (positioner_: ^positioner, gravity_
 
 	The default adjustment is none. */
 POSITIONER_SET_CONSTRAINT_ADJUSTMENT :: 5
-positioner_set_constraint_adjustment :: proc "contextless" (positioner_: ^positioner, constraint_adjustment_: positioner_constraint_adjustment) {
+positioner_set_constraint_adjustment :: proc "contextless" (positioner_: ^positioner, constraint_adjustment_: positioner_constraint_adjustment_flags) {
 	proxy_marshal_flags(cast(^proxy)positioner_, POSITIONER_SET_CONSTRAINT_ADJUSTMENT, nil, proxy_get_version(cast(^proxy)positioner_), 0, constraint_adjustment_)
 }
 
@@ -321,14 +321,14 @@ positioner_gravity :: enum i32 {
 	The adjustments can be combined, according to a defined precedence: 1)
 	Flip, 2) Slide, 3) Resize. */
 positioner_constraint_adjustment :: enum i32 {
-	none = 0,
-	slide_x = 1,
-	slide_y = 2,
-	flip_x = 4,
-	flip_y = 8,
-	resize_x = 16,
-	resize_y = 32,
+	slide_x = 0,
+	slide_y = 1,
+	flip_x = 2,
+	flip_y = 3,
+	resize_x = 4,
+	resize_y = 5,
 }
+positioner_constraint_adjustment_flags :: bit_set[positioner_constraint_adjustment; u32]
 @(private)
 positioner_requests := []message {
 	{"destroy", "", raw_data(xdg_shell_types)[0:]},

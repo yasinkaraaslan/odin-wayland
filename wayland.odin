@@ -814,7 +814,7 @@ data_offer_finish :: proc "contextless" (data_offer_: ^data_offer) {
         This request can only be made on drag-and-drop offers, a protocol error
         will be raised otherwise. */
 DATA_OFFER_SET_ACTIONS :: 4
-data_offer_set_actions :: proc "contextless" (data_offer_: ^data_offer, dnd_actions_: data_device_manager_dnd_action, preferred_action_: data_device_manager_dnd_action) {
+data_offer_set_actions :: proc "contextless" (data_offer_: ^data_offer, dnd_actions_: data_device_manager_dnd_action_flags, preferred_action_: data_device_manager_dnd_action_flags) {
 	proxy_marshal_flags(cast(^proxy)data_offer_, DATA_OFFER_SET_ACTIONS, nil, proxy_get_version(cast(^proxy)data_offer_), 0, dnd_actions_, preferred_action_)
 }
 
@@ -827,7 +827,7 @@ data_offer_listener :: struct {
         will be sent immediately after creating the wl_data_offer object,
         or anytime the source side changes its offered actions through
         wl_data_source.set_actions. */
-	source_actions : proc "c" (data: rawptr, data_offer_: ^data_offer, source_actions_: data_device_manager_dnd_action),
+	source_actions : proc "c" (data: rawptr, data_offer_: ^data_offer, source_actions_: data_device_manager_dnd_action_flags),
 
 /* This event indicates the action selected by the compositor after
         matching the source/destination side actions. Only one action (or
@@ -864,7 +864,7 @@ data_offer_listener :: struct {
         user (e.g. popping up a menu with the available options). The
         final wl_data_offer.set_actions and wl_data_offer.accept requests
         must happen before the call to wl_data_offer.finish. */
-	action : proc "c" (data: rawptr, data_offer_: ^data_offer, dnd_action_: data_device_manager_dnd_action),
+	action : proc "c" (data: rawptr, data_offer_: ^data_offer, dnd_action_: data_device_manager_dnd_action_flags),
 
 }
 data_offer_add_listener :: proc "contextless" (data_offer_: ^data_offer, listener: ^data_offer_listener, data: rawptr) {
@@ -936,7 +936,7 @@ data_source_destroy :: proc "contextless" (data_source_: ^data_source) {
         wl_data_device.start_drag. Attempting to use the source other than
         for drag-and-drop will raise a protocol error. */
 DATA_SOURCE_SET_ACTIONS :: 2
-data_source_set_actions :: proc "contextless" (data_source_: ^data_source, dnd_actions_: data_device_manager_dnd_action) {
+data_source_set_actions :: proc "contextless" (data_source_: ^data_source, dnd_actions_: data_device_manager_dnd_action_flags) {
 	proxy_marshal_flags(cast(^proxy)data_source_, DATA_SOURCE_SET_ACTIONS, nil, proxy_get_version(cast(^proxy)data_source_), 0, dnd_actions_)
 }
 
@@ -1018,7 +1018,7 @@ data_source_listener :: struct {
 
         Clients can trigger cursor surface changes from this point, so
         they reflect the current action. */
-	action : proc "c" (data: rawptr, data_source_: ^data_source, dnd_action_: data_device_manager_dnd_action),
+	action : proc "c" (data: rawptr, data_source_: ^data_source, dnd_action_: data_device_manager_dnd_action_flags),
 
 }
 data_source_add_listener :: proc "contextless" (data_source_: ^data_source, listener: ^data_source_listener, data: rawptr) {
@@ -1271,11 +1271,11 @@ data_device_manager_destroy :: proc "contextless" (data_device_manager_: ^data_d
         or drags initiated with other buttons than BTN_LEFT to specific
         actions (e.g. "ask"). */
 data_device_manager_dnd_action :: enum i32 {
-	none = 0,
-	copy = 1,
-	move = 2,
-	ask = 4,
+	copy = 0,
+	move = 1,
+	ask = 2,
 }
+data_device_manager_dnd_action_flags :: bit_set[data_device_manager_dnd_action; u32]
 @(private)
 data_device_manager_requests := []message {
 	{"create_data_source", "n", raw_data(wayland_types)[34:]},
@@ -1905,7 +1905,7 @@ seat_listener :: struct {
 
         The above behavior also applies to wl_keyboard and wl_touch with the
         keyboard and touch capabilities, respectively. */
-	capabilities : proc "c" (data: rawptr, seat_: ^seat, capabilities_: seat_capability),
+	capabilities : proc "c" (data: rawptr, seat_: ^seat, capabilities_: seat_capability_flags),
 
 /* In a multi-seat configuration the seat name can be used by clients to
         help identify which physical devices the seat represents.
@@ -1932,10 +1932,11 @@ seat_add_listener :: proc "contextless" (seat_: ^seat, listener: ^seat_listener,
 /* This is a bitmask of capabilities this seat has; if a member is
         set, then it is present on the seat. */
 seat_capability :: enum i32 {
-	pointer = 1,
-	keyboard = 2,
-	touch = 4,
+	pointer = 0,
+	keyboard = 1,
+	touch = 2,
 }
+seat_capability_flags :: bit_set[seat_capability; u32]
 /* These errors can be emitted in response to wl_seat requests. */
 seat_error :: enum i32 {
 	missing_capability = 0,
@@ -2717,7 +2718,7 @@ output_listener :: struct {
         Note: this information is not always meaningful for all outputs. Some
         compositors, such as those exposing virtual outputs, might fake the
         refresh rate or the size. */
-	mode : proc "c" (data: rawptr, output_: ^output, flags_: output_mode, width_: i32, height_: i32, refresh_: i32),
+	mode : proc "c" (data: rawptr, output_: ^output, flags_: output_mode_flags, width_: i32, height_: i32, refresh_: i32),
 
 /* This event is sent after all other properties have been
         sent after binding to the output object and after any
@@ -2829,9 +2830,10 @@ output_transform :: enum i32 {
 /* These flags describe properties of an output mode.
         They are used in the flags bitfield of the mode event. */
 output_mode :: enum i32 {
-	current = 0x1,
-	preferred = 0x2,
+	current = 0,
+	preferred = 1,
 }
+output_mode_flags :: bit_set[output_mode; u32]
 @(private)
 output_requests := []message {
 	{"release", "3", raw_data(wayland_types)[0:]},

@@ -201,7 +201,7 @@ presentation_feedback_listener :: struct {
         refresh cycle, or the output device is self-refreshing without
         a way to query the refresh count, then the arguments seq_hi
         and seq_lo must be zero. */
-	presented : proc "c" (data: rawptr, presentation_feedback_: ^presentation_feedback, tv_sec_hi_: u32, tv_sec_lo_: u32, tv_nsec_: u32, refresh_: u32, seq_hi_: u32, seq_lo_: u32, flags_: presentation_feedback_kind),
+	presented : proc "c" (data: rawptr, presentation_feedback_: ^presentation_feedback, tv_sec_hi_: u32, tv_sec_lo_: u32, tv_nsec_: u32, refresh_: u32, seq_hi_: u32, seq_lo_: u32, flags_: presentation_feedback_kind_flags),
 
 /* The content update was never displayed to the user. */
 	discarded : proc "c" (data: rawptr, presentation_feedback_: ^presentation_feedback),
@@ -215,13 +215,14 @@ presentation_feedback_add_listener :: proc "contextless" (presentation_feedback_
         clients assess the reliability of the feedback and the visual
         quality with respect to possible tearing and timings. */
 presentation_feedback_kind :: enum i32 {
-	vsync = 0x1,
-	hw_clock = 0x2,
-	hw_completion = 0x4,
-	zero_copy = 0x8,
-	fixed_rate = 0x10,
-	variable_rate = 0x20,
+	vsync = 0,
+	hw_clock = 1,
+	hw_completion = 2,
+	zero_copy = 3,
+	fixed_rate = 4,
+	variable_rate = 5,
 }
+presentation_feedback_kind_flags :: bit_set[presentation_feedback_kind; u32]
 @(private)
 presentation_feedback_events := []message {
 	{"sync_output", "o", raw_data(presentation_time_types)[9:]},
@@ -249,18 +250,3 @@ init_interfaces_presentation_time :: proc "contextless" () {
 
 // Functions from libwayland-client
 import wl ".."
-fixed_t :: wl.fixed_t
-proxy :: wl.proxy
-message :: wl.message
-interface :: wl.interface
-array :: wl.array
-generic_c_call :: wl.generic_c_call
-proxy_add_listener :: wl.proxy_add_listener
-proxy_get_listener :: wl.proxy_get_listener
-proxy_get_user_data :: wl.proxy_get_user_data
-proxy_set_user_data :: wl.proxy_set_user_data
-proxy_get_version :: wl.proxy_get_version
-proxy_marshal :: wl.proxy_marshal
-proxy_marshal_flags :: wl.proxy_marshal_flags
-proxy_marshal_constructor :: wl.proxy_marshal_constructor
-proxy_destroy :: wl.proxy_destroy

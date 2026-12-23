@@ -7,6 +7,7 @@ import "core:flags"
 import "core:os"
 import "core:path/filepath"
 import "core:slice"
+import "core:strconv"
 
 Procedure_Type :: enum {
    Request,
@@ -33,7 +34,8 @@ Enum_Entry :: struct {
 Enumeration :: struct {
    name: string,
    description: string,
-   entries: []Enum_Entry
+   entries: []Enum_Entry,
+   is_bitfield: bool,
 }
 
 Interface :: struct {
@@ -263,7 +265,7 @@ get_procedures_text :: proc(procedures: []Procedure, var_name: string, protocol_
 
    return strings.to_string(sb)
 }
-get_argument_text :: proc(arg: Argument, force_name := false) -> string {
+get_argument_text :: proc(arg: Argument, protocol: Protocol, force_name := false) -> string {
    sb: strings.Builder
    forward_text: string
    ret := false
@@ -280,6 +282,13 @@ get_argument_text :: proc(arg: Argument, force_name := false) -> string {
          }
       case .Enum:
          forward_text = arg.enum_name
+         for interface in protocol.interfaces {
+            for enumeration in interface.enums {
+               if enumeration.is_bitfield && arg.enum_name == fmt.aprintf("%s_%s", interface.name, enumeration.name) {
+                  forward_text = fmt.aprintf("%s_flags", arg.enum_name)
+               }
+            }
+         }
       case .Int, .Fd:
          forward_text = "i32"
       case .Unsigned:
@@ -341,6 +350,8 @@ parse_protocol :: proc(doc: ^xml.Document) -> Protocol {
             description = get_description(doc, enum_id),
 
          }
+         bitfield, _ := find_attr(doc, enum_id, "bitfield")
+         enumeration.is_bitfield = bitfield == "true"
          log.debug("\t","Enum:", enumeration.name)
          entries : [dynamic]Enum_Entry
          for entry_id in find_children(doc, enum_id, "entry") {
@@ -355,6 +366,25 @@ parse_protocol :: proc(doc: ^xml.Document) -> Protocol {
             entry := Enum_Entry {
                name = name,
                value = value
+            }
+            if enumeration.is_bitfield {
+               bits, ok := strconv.parse_uint(value)
+               if !ok {
+                  fmt.eprintln("Invalid bitfield value:", value)
+                  os.exit(1)
+               }
+               // Zero is the empty set; composite values cannot be enum indices.
+               if bits == 0 || (bits & (bits - 1)) != 0 do continue
+               if bits > 0x80000000 {
+                  fmt.eprintln("Bitfield value exceeds 32 bits:", value)
+                  os.exit(1)
+               }
+               index := 0
+               for bits > 1 {
+                  bits >>= 1
+                  index += 1
+               }
+               entry.value = fmt.aprint(index)
             }
             append(&entries, entry)
             log.debug("\t\tEntry:", entry.name)
@@ -437,9 +467,9 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
             fmt.sbprintfln(&sb,"%v :: %v",opcode_name, opcode)
 
             fmt.sbprintf(&sb, `%[0]v_%[1]v :: proc "contextless" (%[0]v_: ^%[0]v`, interface.name, request.name)
-            for arg in request.args do fmt.sbprintf(&sb, ", %v", get_argument_text(arg))
+            for arg in request.args do fmt.sbprintf(&sb, ", %v", get_argument_text(arg, protocol))
             fmt.sbprint(&sb, ") ")
-            return_type := get_argument_text(request.ret.?) if has_ret else "rawptr"
+            return_type := get_argument_text(request.ret.?, protocol) if has_ret else "rawptr"
 
             if has_ret || has_new_id do fmt.sbprintf(&sb,"-> %v ",return_type)
             fmt.sbprintln(&sb, "{")
@@ -481,10 +511,10 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
                fmt.sbprint(&sb, "\t")
                fmt.sbprintf(&sb,`%v : proc "c" (data: rawptr, %v_: ^%v`, event.name, interface.name, interface.name)
                for arg, i in event.args {
-                  fmt.sbprintf(&sb, ", %v",get_argument_text(arg, true))
+                  fmt.sbprintf(&sb, ", %v",get_argument_text(arg, protocol, true))
 
                }
-               if event.ret != nil do fmt.sbprintfln(&sb, ") -> %v,\n", get_argument_text(event.ret.?))
+               if event.ret != nil do fmt.sbprintfln(&sb, ") -> %v,\n", get_argument_text(event.ret.?, protocol))
                else do fmt.sbprintln(&sb, "),\n")
             }
             fmt.sbprintln(&sb, "}")
@@ -500,6 +530,9 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
                fmt.sbprintfln(&sb, "\t%v = %v,", entry.name, entry.value)
             }
             fmt.sbprintln(&sb, "}")
+            if enumeration.is_bitfield {
+               fmt.sbprintfln(&sb, "%v_%v_flags :: bit_set[%v_%v; u32]", interface.name, enumeration.name, interface.name, enumeration.name)
+            }
          }
 
          if len(interface.requests) > 0 {

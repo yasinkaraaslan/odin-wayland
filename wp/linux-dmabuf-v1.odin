@@ -304,7 +304,7 @@ linux_buffer_params_v1_add :: proc "contextless" (linux_buffer_params_v1_: ^linu
         It is not mandatory to issue 'create'. If a client wants to
         cancel the buffer creation, it can just destroy this object. */
 LINUX_BUFFER_PARAMS_V1_CREATE :: 2
-linux_buffer_params_v1_create :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, width_: i32, height_: i32, format_: u32, flags_: linux_buffer_params_v1_flags) {
+linux_buffer_params_v1_create :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, width_: i32, height_: i32, format_: u32, flags_: linux_buffer_params_v1_flags_flags) {
 	proxy_marshal_flags(cast(^proxy)linux_buffer_params_v1_, LINUX_BUFFER_PARAMS_V1_CREATE, nil, proxy_get_version(cast(^proxy)linux_buffer_params_v1_), 0, width_, height_, format_, flags_)
 }
 
@@ -332,7 +332,7 @@ linux_buffer_params_v1_create :: proc "contextless" (linux_buffer_params_v1_: ^l
         This takes the same arguments as a 'create' request, and obeys the
         same restrictions. */
 LINUX_BUFFER_PARAMS_V1_CREATE_IMMED :: 3
-linux_buffer_params_v1_create_immed :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, width_: i32, height_: i32, format_: u32, flags_: linux_buffer_params_v1_flags) -> ^wl.buffer {
+linux_buffer_params_v1_create_immed :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, width_: i32, height_: i32, format_: u32, flags_: linux_buffer_params_v1_flags_flags) -> ^wl.buffer {
 	ret := proxy_marshal_flags(cast(^proxy)linux_buffer_params_v1_, LINUX_BUFFER_PARAMS_V1_CREATE_IMMED, &wl.buffer_interface, proxy_get_version(cast(^proxy)linux_buffer_params_v1_), 0, nil, width_, height_, format_, flags_)
 	return cast(^wl.buffer)ret
 }
@@ -389,10 +389,11 @@ linux_buffer_params_v1_error :: enum i32 {
 }
 /*  */
 linux_buffer_params_v1_flags :: enum i32 {
-	y_invert = 1,
-	interlaced = 2,
-	bottom_first = 4,
+	y_invert = 0,
+	interlaced = 1,
+	bottom_first = 2,
 }
+linux_buffer_params_v1_flags_flags :: bit_set[linux_buffer_params_v1_flags; u32]
 @(private)
 linux_buffer_params_v1_requests := []message {
 	{"destroy", "", raw_data(linux_dmabuf_v1_types)[0:]},
@@ -575,7 +576,7 @@ linux_dmabuf_feedback_v1_listener :: struct {
         preference tranche, see the tranche_done event.
         With version 6 and above, the compositor must set at least one flag
         in each tranche. */
-	tranche_flags : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, flags_: linux_dmabuf_feedback_v1_tranche_flags),
+	tranche_flags : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, flags_: linux_dmabuf_feedback_v1_tranche_flags_flags),
 
 }
 linux_dmabuf_feedback_v1_add_listener :: proc "contextless" (linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, listener: ^linux_dmabuf_feedback_v1_listener, data: rawptr) {
@@ -583,9 +584,10 @@ linux_dmabuf_feedback_v1_add_listener :: proc "contextless" (linux_dmabuf_feedba
 }
 /*  */
 linux_dmabuf_feedback_v1_tranche_flags :: enum i32 {
-	scanout = 1,
-	sampling = 2,
+	scanout = 0,
+	sampling = 1,
 }
+linux_dmabuf_feedback_v1_tranche_flags_flags :: bit_set[linux_dmabuf_feedback_v1_tranche_flags; u32]
 @(private)
 linux_dmabuf_feedback_v1_requests := []message {
 	{"destroy", "", raw_data(linux_dmabuf_v1_types)[0:]},
@@ -629,3 +631,18 @@ init_interfaces_linux_dmabuf_v1 :: proc "contextless" () {
 
 // Functions from libwayland-client
 import wl ".."
+fixed_t :: wl.fixed_t
+proxy :: wl.proxy
+message :: wl.message
+interface :: wl.interface
+array :: wl.array
+generic_c_call :: wl.generic_c_call
+proxy_add_listener :: wl.proxy_add_listener
+proxy_get_listener :: wl.proxy_get_listener
+proxy_get_user_data :: wl.proxy_get_user_data
+proxy_set_user_data :: wl.proxy_set_user_data
+proxy_get_version :: wl.proxy_get_version
+proxy_marshal :: wl.proxy_marshal
+proxy_marshal_flags :: wl.proxy_marshal_flags
+proxy_marshal_constructor :: wl.proxy_marshal_constructor
+proxy_destroy :: wl.proxy_destroy
