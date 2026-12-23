@@ -258,7 +258,7 @@ get_argument_text :: proc(arg: Argument, force_name := false) -> string {
       case .String:
          forward_text = "cstring"
       case .Array:
-         forward_text = "array"
+         forward_text = "^array"
    }
    if (!ret || force_name) do fmt.sbprintf(&sb, "%v_: ", arg.name)
    fmt.sbprint(&sb, forward_text)
@@ -404,7 +404,7 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
             if has_ret do fmt.sbprint(&sb, ", nil")
             for arg in request.args {
                fmt.sbprintf(&sb, ", %v_", arg.name)
-               if arg.type == .New_Id do fmt.sbprint(&sb, ".name, version")
+               if arg.type == .New_Id do fmt.sbprint(&sb, ".name, version, nil")
             }
             fmt.sbprintln(&sb, ")")
             if has_ret || has_new_id {
@@ -496,11 +496,11 @@ foreign wl_lib {
    display_disconnect                        :: proc(display: ^display) ---
    display_get_fd                            :: proc(display: ^display) -> i32 ---
    display_dispatch                          :: proc(display: ^display) -> i32 ---
-   display_dispatch_queue                    :: proc(display: ^display, queue: event_queue) -> i32 ---
-   display_dispatch_queue_pending            :: proc(display: ^display, queue: event_queue) -> i32 ---
+   display_dispatch_queue                    :: proc(display: ^display, queue: ^event_queue) -> i32 ---
+   display_dispatch_queue_pending            :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_dispatch_pending                  :: proc(display: ^display) -> i32 ---
    display_get_error                         :: proc(display: ^display) -> i32 ---
-   display_get_protocol_error                :: proc(display: ^display, intf: ^interface, id: ^u32) -> u32 ---
+   display_get_protocol_error                :: proc(display: ^display, intf: ^^interface, id: ^u32) -> u32 ---
    display_flush                             :: proc(display: ^display) -> i32 ---
    display_roundtrip_queue                   :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_roundtrip                         :: proc(display: ^display) -> i32 ---
@@ -528,9 +528,9 @@ foreign wl_lib {
    proxy_get_user_data                       :: proc(p: ^proxy) -> rawptr ---
    proxy_get_version                         :: proc(p: ^proxy) -> u32 ---
    proxy_get_id                              :: proc(p: ^proxy) -> u32 ---
-   proxy_set_tag                             :: proc(p: ^proxy, tag: ^u8) ---
-   proxy_get_tag                             :: proc(p: ^proxy) -> ^u8 ---
-   proxy_get_class                           :: proc(p: ^proxy) -> ^u8 ---
+   proxy_set_tag                             :: proc(p: ^proxy, tag: ^cstring) ---
+   proxy_get_tag                             :: proc(p: ^proxy) -> ^cstring ---
+   proxy_get_class                           :: proc(p: ^proxy) -> cstring ---
    proxy_set_queue                           :: proc(p: ^proxy, queue: ^event_queue) ---
 }`)
    }

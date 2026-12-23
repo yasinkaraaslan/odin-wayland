@@ -953,7 +953,7 @@ toplevel_listener :: struct {
 
 	Clients must send an ack_configure in response to this event. See
 	xdg_surface.configure and xdg_surface.ack_configure for details. */
-	configure : proc "c" (data: rawptr, toplevel_: ^toplevel, width_: i32, height_: i32, states_: array),
+	configure : proc "c" (data: rawptr, toplevel_: ^toplevel, width_: i32, height_: i32, states_: ^array),
 
 /* The close event is sent by the compositor when the user
 	wants the surface to be closed. This should be equivalent to
@@ -1002,7 +1002,7 @@ toplevel_listener :: struct {
 
 	The capabilities are sent as an array of 32-bit unsigned integers in
 	native endianness. Capability values are defined in the wm_capabilities enum. */
-	wm_capabilities : proc "c" (data: rawptr, toplevel_: ^toplevel, capabilities_: array),
+	wm_capabilities : proc "c" (data: rawptr, toplevel_: ^toplevel, capabilities_: ^array),
 
 }
 toplevel_add_listener :: proc "contextless" (toplevel_: ^toplevel, listener: ^toplevel_listener, data: rawptr) {

@@ -351,7 +351,7 @@ linux_buffer_params_v1_create_immed :: proc "contextless" (linux_buffer_params_v
         If the array is too small to contain a dev_t or larger than required, the
         invalid_dev_t_size error will be emitted. */
 LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE :: 4
-linux_buffer_params_v1_set_sampling_device :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, device_: array) {
+linux_buffer_params_v1_set_sampling_device :: proc "contextless" (linux_buffer_params_v1_: ^linux_buffer_params_v1, device_: ^array) {
 	proxy_marshal_flags(cast(^proxy)linux_buffer_params_v1_, LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE, nil, proxy_get_version(cast(^proxy)linux_buffer_params_v1_), 0, device_)
 }
 
@@ -509,7 +509,7 @@ linux_dmabuf_feedback_v1_listener :: struct {
 
         With version 6 and above, this event is no longer sent. Clients should
         use a device with the sampling flag in the tranches instead. */
-	main_device : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, device_: array),
+	main_device : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, device_: ^array),
 
 /* This event splits tranche_target_device and tranche_formats events into
         preference tranches. It is sent after a set of tranche_target_device
@@ -543,7 +543,7 @@ linux_dmabuf_feedback_v1_listener :: struct {
         comparing the dev_t value.
 
         This event is tied to a preference tranche, see the tranche_done event. */
-	tranche_target_device : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, device_: array),
+	tranche_target_device : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, device_: ^array),
 
 /* This event advertises the format + modifier combinations that the
         compositor supports.
@@ -569,7 +569,7 @@ linux_dmabuf_feedback_v1_listener :: struct {
 
         For the definition of the format and modifier codes, see the
         zwp_linux_buffer_params_v1.create request. */
-	tranche_formats : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, indices_: array),
+	tranche_formats : proc "c" (data: rawptr, linux_dmabuf_feedback_v1_: ^linux_dmabuf_feedback_v1, indices_: ^array),
 
 /* This event sets tranche-specific flags. This event is tied to a
         preference tranche, see the tranche_done event.

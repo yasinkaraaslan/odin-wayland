@@ -204,7 +204,7 @@ registry_get_user_data :: proc "contextless" (registry_: ^registry) -> rawptr {
         specified name as the identifier. */
 REGISTRY_BIND :: 0
 registry_bind :: proc "contextless" (registry_: ^registry, name_: u32, id_: ^interface, version: u32) -> rawptr {
-	ret := proxy_marshal_flags(cast(^proxy)registry_, REGISTRY_BIND, id_, version, 0, name_, id_.name, version)
+	ret := proxy_marshal_flags(cast(^proxy)registry_, REGISTRY_BIND, id_, version, 0, name_, id_.name, version, nil)
 	return cast(rawptr)ret
 }
 
@@ -2390,7 +2390,7 @@ keyboard_listener :: struct {
 
         Clients should not use the list of pressed keys to emulate key-press
         events. The order of keys in the list is unspecified. */
-	enter : proc "c" (data: rawptr, keyboard_: ^keyboard, serial_: u32, surface_: ^surface, keys_: array),
+	enter : proc "c" (data: rawptr, keyboard_: ^keyboard, serial_: u32, surface_: ^surface, keys_: ^array),
 
 /* Notification that this seat's keyboard focus is no longer on
         a certain surface.
@@ -3308,11 +3308,11 @@ foreign wl_lib {
    display_disconnect                        :: proc(display: ^display) ---
    display_get_fd                            :: proc(display: ^display) -> i32 ---
    display_dispatch                          :: proc(display: ^display) -> i32 ---
-   display_dispatch_queue                    :: proc(display: ^display, queue: event_queue) -> i32 ---
-   display_dispatch_queue_pending            :: proc(display: ^display, queue: event_queue) -> i32 ---
+   display_dispatch_queue                    :: proc(display: ^display, queue: ^event_queue) -> i32 ---
+   display_dispatch_queue_pending            :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_dispatch_pending                  :: proc(display: ^display) -> i32 ---
    display_get_error                         :: proc(display: ^display) -> i32 ---
-   display_get_protocol_error                :: proc(display: ^display, intf: ^interface, id: ^u32) -> u32 ---
+   display_get_protocol_error                :: proc(display: ^display, intf: ^^interface, id: ^u32) -> u32 ---
    display_flush                             :: proc(display: ^display) -> i32 ---
    display_roundtrip_queue                   :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_roundtrip                         :: proc(display: ^display) -> i32 ---
@@ -3340,8 +3340,8 @@ foreign wl_lib {
    proxy_get_user_data                       :: proc(p: ^proxy) -> rawptr ---
    proxy_get_version                         :: proc(p: ^proxy) -> u32 ---
    proxy_get_id                              :: proc(p: ^proxy) -> u32 ---
-   proxy_set_tag                             :: proc(p: ^proxy, tag: ^u8) ---
-   proxy_get_tag                             :: proc(p: ^proxy) -> ^u8 ---
-   proxy_get_class                           :: proc(p: ^proxy) -> ^u8 ---
+   proxy_set_tag                             :: proc(p: ^proxy, tag: ^cstring) ---
+   proxy_get_tag                             :: proc(p: ^proxy) -> ^cstring ---
+   proxy_get_class                           :: proc(p: ^proxy) -> cstring ---
    proxy_set_queue                           :: proc(p: ^proxy, queue: ^event_queue) ---
 }
