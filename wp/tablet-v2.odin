@@ -860,7 +860,7 @@ tablet_pad_group_v2_listener :: struct {
 	event in the case of changes to the mapping of these reserved buttons.
 	If the compositor happens to reserve all buttons in a group, this event
 	will be sent with an empty array. */
-	buttons : proc "c" (data: rawptr, tablet_pad_group_v2_: ^tablet_pad_group_v2, buttons_: array),
+	buttons : proc "c" (data: rawptr, tablet_pad_group_v2_: ^tablet_pad_group_v2, buttons_: ^array),
 
 /* Sent on zwp_tablet_pad_group_v2 initialization to announce available rings.
 	One event is sent for each ring available on this pad group.

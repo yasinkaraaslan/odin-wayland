@@ -49,6 +49,7 @@ Protocol :: struct {
    name: string,
    interfaces: []Interface,
    null_run_length: int,
+   uses_xdg: bool,
 }
 
 Argument_Type :: enum {
@@ -160,6 +161,11 @@ parse_procedure :: proc(doc: ^xml.Document, id: u32, type: Procedure_Type, inter
          if protocol.name != "wayland" && strings.starts_with(interface_name, "wl_"){
             raw_data(interface_name)[2] = '.'
          }
+         else if strings.starts_with(interface_name, "xdg_") && !strings.starts_with(protocol.name, "xdg") {
+            // xdg types live in their own package: xdg_popup -> xdg.popup
+            interface_name = strings.concatenate({"xdg.", after_underscore(interface_name)})
+            protocol.uses_xdg = true
+         }
          else {
             interface_name = after_underscore(interface_name)
          }
@@ -258,7 +264,7 @@ get_argument_text :: proc(arg: Argument, force_name := false) -> string {
       case .String:
          forward_text = "cstring"
       case .Array:
-         forward_text = "array"
+         forward_text = "^array"
    }
    if (!ret || force_name) do fmt.sbprintf(&sb, "%v_: ", arg.name)
    fmt.sbprint(&sb, forward_text)
@@ -404,7 +410,7 @@ generate_code :: proc(protocol: Protocol, package_name, output_path, wayland_dir
             if has_ret do fmt.sbprint(&sb, ", nil")
             for arg in request.args {
                fmt.sbprintf(&sb, ", %v_", arg.name)
-               if arg.type == .New_Id do fmt.sbprint(&sb, ".name, version")
+               if arg.type == .New_Id do fmt.sbprint(&sb, ".name, version, nil")
             }
             fmt.sbprintln(&sb, ")")
             if has_ret || has_new_id {
@@ -496,11 +502,11 @@ foreign wl_lib {
    display_disconnect                        :: proc(display: ^display) ---
    display_get_fd                            :: proc(display: ^display) -> i32 ---
    display_dispatch                          :: proc(display: ^display) -> i32 ---
-   display_dispatch_queue                    :: proc(display: ^display, queue: event_queue) -> i32 ---
-   display_dispatch_queue_pending            :: proc(display: ^display, queue: event_queue) -> i32 ---
+   display_dispatch_queue                    :: proc(display: ^display, queue: ^event_queue) -> i32 ---
+   display_dispatch_queue_pending            :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_dispatch_pending                  :: proc(display: ^display) -> i32 ---
    display_get_error                         :: proc(display: ^display) -> i32 ---
-   display_get_protocol_error                :: proc(display: ^display, intf: ^interface, id: ^u32) -> u32 ---
+   display_get_protocol_error                :: proc(display: ^display, intf: ^^interface, id: ^u32) -> u32 ---
    display_flush                             :: proc(display: ^display) -> i32 ---
    display_roundtrip_queue                   :: proc(display: ^display, queue: ^event_queue) -> i32 ---
    display_roundtrip                         :: proc(display: ^display) -> i32 ---
@@ -528,9 +534,9 @@ foreign wl_lib {
    proxy_get_user_data                       :: proc(p: ^proxy) -> rawptr ---
    proxy_get_version                         :: proc(p: ^proxy) -> u32 ---
    proxy_get_id                              :: proc(p: ^proxy) -> u32 ---
-   proxy_set_tag                             :: proc(p: ^proxy, tag: ^u8) ---
-   proxy_get_tag                             :: proc(p: ^proxy) -> ^u8 ---
-   proxy_get_class                           :: proc(p: ^proxy) -> ^u8 ---
+   proxy_set_tag                             :: proc(p: ^proxy, tag: ^cstring) ---
+   proxy_get_tag                             :: proc(p: ^proxy) -> ^cstring ---
+   proxy_get_class                           :: proc(p: ^proxy) -> cstring ---
    proxy_set_queue                           :: proc(p: ^proxy, queue: ^event_queue) ---
 }`)
    }
@@ -546,6 +552,8 @@ foreign wl_lib {
          rel_import := filepath.rel(output_dir_abs, wayland_abs) or_else ".."
          fmt.sbprintfln(&sb, `import wl "%s"`, rel_import)
       }
+
+      if protocol.uses_xdg do fmt.sbprintln(&sb, `import xdg "../xdg"`)
 
       if emit_libwayland {
          add_wl_name(&sb, "fixed_t")
